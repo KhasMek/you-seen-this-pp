@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starred</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;450;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #101216;
+  --surface: #171a20;
+  --line: #262b34;
+  --line-soft: #1e222a;
+  --text: #e3e7ee;
+  --muted: #858e9d;
+  --gold: #e0a83c;
+  --focus: #5b8def;
+  --sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #fbfbfc; --surface: #fff; --line: #dfe2e8; --line-soft: #ecedf1;
+    --text: #1a1d23; --muted: #6a7280; --gold: #b8801a; --focus: #2f5fd0;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 15px/1.5 var(--sans);
+  font-feature-settings: "cv05" 1;
+}
+.wrap { max-width: 940px; margin: 0 auto; padding: 0 20px; }
+
+/* ---- header ---- */
+header {
+  position: sticky; top: 0; z-index: 10;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.bar { display: flex; align-items: baseline; gap: 14px; padding: 22px 0 16px; }
+.bar h1 {
+  margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.bar h1 a { color: inherit; text-decoration: none; }
+.count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; margin-left: auto; }
+
+#q {
+  width: 100%; display: block;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--text);
+  font: 400 17px/1.4 var(--sans);
+  padding: 11px 14px;
+}
+#q::placeholder { color: var(--muted); }
+#q:focus { outline: 2px solid var(--focus); outline-offset: -1px; border-color: transparent; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 0 14px; }
+select {
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); border-radius: 6px;
+  font: 400 13px var(--sans); padding: 5px 8px;
+}
+select:focus-visible { outline: 2px solid var(--focus); }
+.toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; color: var(--muted); cursor: pointer; user-select: none;
+}
+.toggle input { accent-color: var(--focus); margin: 0; }
+
+/* ---- list chips ---- */
+.lists { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 14px; }
+.chip {
+  font: 400 13px var(--sans); color: var(--muted);
+  background: none; border: 1px solid var(--line); border-radius: 999px;
+  padding: 4px 11px; cursor: pointer;
+}
+.chip:hover { color: var(--text); border-color: var(--muted); }
+.chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.chip[aria-pressed="true"] {
+  color: var(--bg); background: var(--text); border-color: var(--text); font-weight: 450;
+}
+.chip .n { opacity: 0.55; font-variant-numeric: tabular-nums; margin-left: 5px; }
+
+/* ---- rows ---- */
+#results { padding-bottom: 80px; }
+.row {
+  display: block; text-decoration: none; color: inherit;
+  padding: 15px 0; border-bottom: 1px solid var(--line-soft);
+}
+.row:hover .repo, .row:focus-visible .repo { text-decoration: underline; }
+.row:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 3px; }
+.head { display: flex; align-items: baseline; gap: 10px; }
+.repo {
+  font: 500 15px/1.35 var(--mono); letter-spacing: -0.02em;
+  word-break: break-word;
+}
+.repo .owner { color: var(--muted); font-weight: 400; }
+.stars {
+  margin-left: auto; color: var(--muted); font-size: 13px;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.stars svg { vertical-align: -1px; fill: var(--gold); }
+.desc { margin: 5px 0 0; color: var(--muted); max-width: 72ch; }
+.meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+  margin-top: 8px; font-size: 12.5px; color: var(--muted);
+}
+.lang { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { color: var(--muted); }
+.tag::before { content: "#"; opacity: 0.5; }
+.badge { color: var(--gold); }
+.in-list { color: var(--text); opacity: 0.75; }
+
+.more {
+  display: block; width: 100%; margin: 22px 0;
+  background: none; border: 1px solid var(--line); border-radius: 7px;
+  color: var(--muted); font: 400 14px var(--sans); padding: 11px; cursor: pointer;
+}
+.more:hover { color: var(--text); border-color: var(--muted); }
+.more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.state { padding: 60px 0; color: var(--muted); text-align: center; }
+.state b { color: var(--text); font-weight: 450; display: block; margin-bottom: 6px; }
+footer { border-top: 1px solid var(--line); padding: 18px 0 40px; color: var(--muted); font-size: 12.5px; }
+kbd {
+  font: 400 11px var(--mono); border: 1px solid var(--line);
+  border-radius: 4px; padding: 1px 5px; color: var(--muted);
+}
+@media (max-width: 560px) {
+  .bar { flex-wrap: wrap; gap: 8px; }
+  .count { margin-left: 0; width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="bar">
+      <h1><a id="who" href="#">Starred</a></h1>
+      <span class="count" id="count"></span>
+    </div>
+    <input id="q" type="search" placeholder="Search names, descriptions, topics" autocomplete="off" spellcheck="false" aria-label="Search starred repositories">
+    <div class="lists" id="lists"></div>
+    <div class="controls">
+      <select id="sort" aria-label="Sort by">
+        <option value="starred">Recently starred</option>
+        <option value="stars">Most stars</option>
+        <option value="pushed">Recently updated</option>
+        <option value="name">Name</option>
+      </select>
+      <select id="lang" aria-label="Filter by language"><option value="">Any language</option></select>
+      <label class="toggle"><input type="checkbox" id="hideArchived"> Hide archived</label>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="results"><div class="state">Loading…</div></div>
+</main>
+
+<footer class="wrap">
+  <span id="stamp"></span> · <kbd>/</kbd> to search, <kbd>esc</kbd> to clear
+</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const els = {
+  q: $("#q"), sort: $("#sort"), lang: $("#lang"), archived: $("#hideArchived"),
+  lists: $("#lists"), results: $("#results"), count: $("#count"),
+  who: $("#who"), stamp: $("#stamp"),
+};
+
+let DATA = null;
+let activeList = null;
+
+const nf = new Intl.NumberFormat();
+const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+
+function ago(iso) {
+  if (!iso) return "";
+  const days = Math.floor((Date.now() - new Date(iso)) / 86400000);
+  if (days < 1) return "today";
+  if (days < 30) return `${days}d ago`;
+  if (days < 365) return `${Math.floor(days / 30)}mo ago`;
+  return `${Math.floor(days / 365)}y ago`;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+/* Build one lowercased haystack per repo, once. */
+function index(repos) {
+  for (const r of repos) {
+    r._hay = [r.name, r.description || "", r.language || "", r.topics.join(" "), r.lists.join(" ")]
+      .join(" ").toLowerCase();
+  }
+}
+
+function filtered() {
+  const terms = els.q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const lang = els.lang.value;
+  const hide = els.archived.checked;
+
+  let out = DATA.repos.filter((r) => {
+    if (hide && r.archived) return false;
+    if (lang && r.language !== lang) return false;
+    if (activeList && !r.lists.includes(activeList)) return false;
+    return terms.every((t) => r._hay.includes(t));
+  });
+
+  const by = els.sort.value;
+  const cmp = {
+    starred: (a, b) => new Date(b.starredAt) - new Date(a.starredAt),
+    stars: (a, b) => b.stars - a.stars,
+    pushed: (a, b) => new Date(b.pushedAt) - new Date(a.pushedAt),
+    name: (a, b) => a.name.localeCompare(b.name),
+  }[by];
+
+  return out.sort(cmp);
+}
+
+const STAR = '<svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .8l2.2 4.6 5 .7-3.6 3.5.9 5L8 12.3 3.5 14.6l.9-5L.8 6.1l5-.7z"/></svg>';
+
+function rowHtml(r) {
+  const [owner, name] = r.name.split("/");
+  const meta = [];
+
+  if (r.language) {
+    const c = r.languageColor ? ` style="background:${esc(r.languageColor)}"` : "";
+    meta.push(`<span class="lang"><span class="dot"${c}></span>${esc(r.language)}</span>`);
+  }
+  if (r.pushedAt) meta.push(`<span>updated ${ago(r.pushedAt)}</span>`);
+  if (r.archived) meta.push(`<span class="badge">archived</span>`);
+  if (r.lists.length) {
+    meta.push(`<span class="in-list">${r.lists.map(esc).join(", ")}</span>`);
+  }
+  if (r.topics.length) {
+    meta.push(`<span class="tags">${r.topics.slice(0, 5).map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</span>`);
+  }
+
+  return `<a class="row" href="${esc(r.url)}" target="_blank" rel="noopener">
+    <span class="head">
+      <span class="repo"><span class="owner">${esc(owner)}/</span>${esc(name)}</span>
+      <span class="stars">${STAR} ${compact.format(r.stars)}</span>
+    </span>
+    ${r.description ? `<p class="desc">${esc(r.description)}</p>` : ""}
+    ${meta.length ? `<span class="meta">${meta.join("")}</span>` : ""}
+  </a>`;
+}
+
+const PAGE = 200;
+let limit = PAGE;
+
+function render() {
+  const rows = filtered();
+  els.count.textContent =
+    `${nf.format(rows.length)}${rows.length === DATA.repos.length ? "" : ` of ${nf.format(DATA.repos.length)}`} repositories`;
+
+  if (!rows.length) {
+    els.results.innerHTML = `<div class="state"><b>Nothing matches</b>Try fewer words, or clear the filters.</div>`;
+    return;
+  }
+
+  // Only paint what's likely to be looked at; the rest loads on demand.
+  const shown = rows.slice(0, limit);
+  els.results.innerHTML =
+    shown.map(rowHtml).join("") +
+    (rows.length > limit
+      ? `<button class="more" id="more">Show ${nf.format(Math.min(PAGE, rows.length - limit))} more</button>`
+      : "");
+
+  document.getElementById("more")?.addEventListener("click", () => {
+    limit += PAGE;
+    render();
+  });
+}
+
+/* Any change to the query or filters starts the list over from the top. */
+function reset() {
+  limit = PAGE;
+  render();
+}
+
+function paintLists() {
+  if (!DATA.lists.length) return;
+  els.lists.innerHTML = DATA.lists
+    .map((l) => `<button class="chip" aria-pressed="false" data-list="${esc(l.name)}">${esc(l.name)}<span class="n">${l.count}</span></button>`)
+    .join("");
+
+  els.lists.addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    const name = btn.dataset.list;
+    activeList = activeList === name ? null : name;
+    for (const c of els.lists.children) c.setAttribute("aria-pressed", String(c.dataset.list === activeList));
+    reset();
+  });
+}
+
+function paintLanguages() {
+  const counts = new Map();
+  for (const r of DATA.repos) if (r.language) counts.set(r.language, (counts.get(r.language) || 0) + 1);
+  const sorted = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  els.lang.insertAdjacentHTML("beforeend",
+    sorted.map(([l, n]) => `<option value="${esc(l)}">${esc(l)} (${n})</option>`).join(""));
+}
+
+async function boot() {
+  let res;
+  try {
+    res = await fetch("data.json", { cache: "no-cache" });
+    if (!res.ok) throw new Error(res.status);
+    DATA = await res.json();
+  } catch (err) {
+    els.results.innerHTML =
+      `<div class="state"><b>Couldn't load data.json</b>Run the workflow once to generate it.</div>`;
+    return;
+  }
+
+  index(DATA.repos);
+  els.who.textContent = `${DATA.user}'s stars`;
+  els.who.href = `https://github.com/${DATA.user}?tab=stars`;
+  document.title = `${DATA.user}'s stars`;
+  els.stamp.textContent = `Updated ${new Date(DATA.generatedAt).toLocaleDateString(undefined, { dateStyle: "medium" })}`;
+
+  paintLists();
+  paintLanguages();
+  render();
+
+  for (const el of [els.q, els.sort, els.lang, els.archived]) {
+    el.addEventListener("input", reset);
+  }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && document.activeElement !== els.q) {
+    e.preventDefault();
+    els.q.focus();
+    els.q.select();
+  } else if (e.key === "Escape" && document.activeElement === els.q) {
+    els.q.value = "";
+    reset();
+  }
+});
+
+boot();
+</script>
+</body>
+</html>
