@@ -40,7 +40,7 @@ logs what it found:
 
 ```
 lists: viewer.lists { id name description isPrivate }
-lists: 12 found
+lists: 12 found, 1 private skipped
 ```
 
 If GitHub changes or removes this, the build doesn't break — you'll see
@@ -48,9 +48,11 @@ If GitHub changes or removes this, the build doesn't break — you'll see
 Action log, and the site still publishes with everything except list grouping.
 That's the one part of this worth keeping an eye on.
 
-Private lists are included, since you're authenticating as yourself. If you'd
-rather not publish those, filter them out in `fetchLists()` — each list carries
-an `isPrivate` flag.
+Private lists are never published. The token can read them, so `fetchLists()`
+skips every list whose `isPrivate` flag is set, and the log reports the number
+skipped. A repo from a private list still appears on the site as an ordinary
+star. If GitHub ever removes the `isPrivate` field, the script cannot tell
+private lists from public ones, so it publishes no lists at all.
 
 ## Local preview
 

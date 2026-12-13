@@ -169,6 +169,11 @@ async function fetchLists() {
     return [];
   }
 
+  if (!shape.scalars.includes("isPrivate")) {
+    console.warn("  lists: cannot tell private lists from public ones — skipping");
+    return [];
+  }
+
   console.log(`  lists: viewer.${shape.listField} { ${shape.scalars.join(" ")} }`);
 
   const { listField, itemsField, scalars } = shape;
@@ -205,6 +210,7 @@ async function fetchLists() {
     }`;
 
   const lists = [];
+  let skipped = 0;
   let cursor = null;
 
   for (;;) {
@@ -212,6 +218,12 @@ async function fetchLists() {
     const conn = data.viewer[listField];
 
     for (const node of conn.nodes) {
+      // The site is public, so a private list must not reach data.json.
+      if (node.isPrivate) {
+        skipped++;
+        continue;
+      }
+
       const items = node[itemsField];
       const repos = items.nodes.filter(Boolean).map((n) => n.nameWithOwner);
       let page = items.pageInfo;
@@ -226,7 +238,6 @@ async function fetchLists() {
         name: node.name ?? "Untitled",
         slug: node.slug ?? null,
         description: node.description ?? null,
-        private: node.isPrivate ?? false,
         repos,
       });
     }
@@ -235,7 +246,7 @@ async function fetchLists() {
     cursor = conn.pageInfo.endCursor;
   }
 
-  console.log(`  lists: ${lists.length} found`);
+  console.log(`  lists: ${lists.length} found, ${skipped} private skipped`);
   return lists;
 }
 
@@ -271,7 +282,6 @@ async function main() {
       name: l.name,
       slug: l.slug,
       description: l.description,
-      private: l.private,
       count: l.repos.length,
     })),
     repos,
