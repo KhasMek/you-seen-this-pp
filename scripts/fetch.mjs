@@ -19,16 +19,22 @@ if (!TOKEN) {
 let calls = 0;
 
 async function gql(query, variables = {}) {
-  calls++;
-  const res = await fetch(ENDPOINT, {
-    method: "POST",
-    headers: {
-      Authorization: `bearer ${TOKEN}`,
-      "Content-Type": "application/json",
-      "User-Agent": "stars-site",
-    },
-    body: JSON.stringify({ query, variables }),
-  });
+  let res;
+  for (let attempt = 1; ; attempt++) {
+    calls++;
+    res = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: {
+        Authorization: `bearer ${TOKEN}`,
+        "Content-Type": "application/json",
+        "User-Agent": "stars-site",
+      },
+      body: JSON.stringify({ query, variables }),
+    });
+    // GitHub answers 502 to 504 when a query times out; a second try often succeeds.
+    if (res.status < 502 || res.status > 504 || attempt === 3) break;
+    await new Promise((r) => setTimeout(r, attempt * 2000));
+  }
 
   if (res.status === 401) throw new Error("401 from GitHub — token is invalid or expired.");
   if (!res.ok) throw new Error(`HTTP ${res.status} from GitHub: ${await res.text()}`);
@@ -164,7 +170,7 @@ async function discover() {
 
 async function fetchLists() {
   const shape = await discover();
-  if (!shape || !shape.itemsField) {
+  if (!shape || !shape.itemsField || !shape.scalars.includes("id")) {
     console.warn("  lists: not exposed on this schema — skipping");
     return [];
   }
@@ -184,20 +190,13 @@ async function fetchLists() {
       viewer {
         ${listField}(first: 100, after: $cursor) {
           pageInfo { hasNextPage endCursor }
-          nodes {
-            ${sel}
-            ${itemsField}(first: 100) {
-              totalCount
-              pageInfo { hasNextPage endCursor }
-              nodes { ... on Repository { nameWithOwner } }
-            }
-          }
+          nodes { ${sel} }
         }
       }
     }`;
 
-  // Follow-up query for lists with more than 100 items.
-  const MORE = `
+  // One list per request: asking for the items of every list at once gets a 502.
+  const ITEMS = `
     query($id: ID!, $cursor: String) {
       node(id: $id) {
         ... on UserList {
@@ -224,14 +223,13 @@ async function fetchLists() {
         continue;
       }
 
-      const items = node[itemsField];
-      const repos = items.nodes.filter(Boolean).map((n) => n.nameWithOwner);
-      let page = items.pageInfo;
-
-      while (page.hasNextPage && node.id) {
-        const more = (await gql(MORE, { id: node.id, cursor: page.endCursor })).node[itemsField];
-        repos.push(...more.nodes.filter(Boolean).map((n) => n.nameWithOwner));
-        page = more.pageInfo;
+      const repos = [];
+      let itemCursor = null;
+      for (;;) {
+        const items = (await gql(ITEMS, { id: node.id, cursor: itemCursor })).node[itemsField];
+        repos.push(...items.nodes.filter(Boolean).map((n) => n.nameWithOwner));
+        if (!items.pageInfo.hasNextPage) break;
+        itemCursor = items.pageInfo.endCursor;
       }
 
       lists.push({
