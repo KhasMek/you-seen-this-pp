@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Starred</title>
+<title>You Seen This?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;450;600&display=swap" rel="stylesheet">
@@ -27,6 +27,7 @@
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -35,21 +36,67 @@ body {
   font: 400 15px/1.5 var(--sans);
   font-feature-settings: "cv05" 1;
 }
-.wrap { max-width: 940px; margin: 0 auto; padding: 0 20px; }
+
+/* ---- layout: one column, split when wide and there are lists ---- */
+.app { max-width: 940px; margin: 0 auto; padding: 0 20px; }
+.main { min-width: 0; }
+
+.side h1 {
+  margin: 0; padding-top: 22px;
+  font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
+}
+.side h1 a { color: inherit; text-decoration: none; }
+
+.nav {
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+  margin: 12px -20px 0; padding: 0 20px 2px;
+}
+.nav a {
+  flex: none; display: flex; align-items: baseline; gap: 6px;
+  font-size: 13px; color: var(--muted); white-space: nowrap; text-decoration: none;
+  border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px;
+}
+.nav a:hover { color: var(--text); border-color: var(--muted); }
+.nav a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.nav a[aria-current="true"] {
+  color: var(--bg); background: var(--text); border-color: var(--text); font-weight: 450;
+}
+.nav .n { flex: none; opacity: 0.55; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 821px) {
+  .app:has(.nav:not([hidden])) {
+    max-width: 1180px;
+    display: grid; grid-template-columns: 230px minmax(0, 1fr); column-gap: 40px;
+  }
+  .side:has(.nav:not([hidden])) {
+    position: sticky; top: 0; align-self: start;
+    height: 100vh; overflow-y: auto; padding-bottom: 24px;
+  }
+  .side:has(.nav:not([hidden])) h1 { padding: 34px 10px 0; }
+  .nav { flex-direction: column; gap: 1px; overflow: visible; margin: 20px 0 0; padding: 0; }
+  .nav a {
+    gap: 10px; white-space: normal; overflow-wrap: anywhere;
+    font-size: 14px; line-height: 1.35;
+    border: 0; border-radius: 6px; padding: 6px 10px;
+  }
+  .nav a:first-child { margin-bottom: 10px; }
+  .nav a:hover { background: var(--line-soft); }
+  .nav a:focus-visible { outline-offset: -2px; }
+  .nav a[aria-current="true"] {
+    color: var(--text); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .nav .n { margin-left: auto; font-size: 12.5px; }
+}
 
 /* ---- header ---- */
 header {
   position: sticky; top: 0; z-index: 10;
+  padding-top: 14px;
   background: color-mix(in srgb, var(--bg) 92%, transparent);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
 }
-.bar { display: flex; align-items: baseline; gap: 14px; padding: 22px 0 16px; }
-.bar h1 {
-  margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-.bar h1 a { color: inherit; text-decoration: none; }
+@media (min-width: 821px) { header { padding-top: 22px; } }
 .count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; margin-left: auto; }
 
 #q {
@@ -77,19 +124,39 @@ select:focus-visible { outline: 2px solid var(--focus); }
 }
 .toggle input { accent-color: var(--focus); margin: 0; }
 
-/* ---- list chips ---- */
-.lists { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 14px; }
-.chip {
-  font: 400 13px var(--sans); color: var(--muted);
-  background: none; border: 1px solid var(--line); border-radius: 999px;
-  padding: 4px 11px; cursor: pointer;
+/* ---- featured ---- */
+.featured {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px; padding: 20px 0 6px;
 }
-.chip:hover { color: var(--text); border-color: var(--muted); }
-.chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.chip[aria-pressed="true"] {
-  color: var(--bg); background: var(--text); border-color: var(--text); font-weight: 450;
+.pick { position: relative; min-width: 0; }
+.card {
+  display: flex; flex-direction: column; gap: 7px; height: 100%;
+  padding: 12px 16px 14px; text-decoration: none; color: inherit;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
 }
-.chip .n { opacity: 0.55; font-variant-numeric: tabular-nums; margin-left: 5px; }
+.card[href]:hover { border-color: var(--muted); }
+.card:hover .repo, .card:focus-visible .repo { text-decoration: underline; }
+.card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.label { font-size: 12px; color: var(--muted); }
+.card .head { align-items: center; }
+.avatar { width: 20px; height: 20px; border-radius: 50%; flex: none; }
+.card .desc {
+  margin: 0;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
+  overflow: hidden;
+}
+.card .meta { margin-top: auto; }
+.card .stars { margin-left: 0; }
+.shuffle {
+  position: absolute; top: 11px; right: 10px;
+  font: 400 12px var(--sans); color: var(--muted);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+  padding: 2px 9px; cursor: pointer;
+}
+.shuffle:hover:enabled { color: var(--text); border-color: var(--muted); }
+.shuffle:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.shuffle:disabled { opacity: 0.45; cursor: default; }
 
 /* ---- rows ---- */
 #results { padding-bottom: 80px; }
@@ -137,42 +204,48 @@ kbd {
   font: 400 11px var(--mono); border: 1px solid var(--line);
   border-radius: 4px; padding: 1px 5px; color: var(--muted);
 }
-@media (max-width: 560px) {
-  .bar { flex-wrap: wrap; gap: 8px; }
-  .count { margin-left: 0; width: 100%; }
-}
 </style>
 </head>
 <body>
 
-<header>
-  <div class="wrap">
-    <div class="bar">
-      <h1><a id="who" href="#">Starred</a></h1>
-      <span class="count" id="count"></span>
-    </div>
-    <input id="q" type="search" placeholder="Search names, descriptions, topics" autocomplete="off" spellcheck="false" aria-label="Search starred repositories">
-    <div class="lists" id="lists"></div>
-    <div class="controls">
-      <select id="sort" aria-label="Sort by">
-        <option value="starred">Recently starred</option>
-        <option value="stars">Most stars</option>
-        <option value="pushed">Recently updated</option>
-        <option value="name">Name</option>
-      </select>
-      <select id="lang" aria-label="Filter by language"><option value="">Any language</option></select>
-      <label class="toggle"><input type="checkbox" id="hideArchived"> Hide archived</label>
-    </div>
+<div class="app">
+  <div class="side">
+    <h1><a id="who" href="#">You Seen This?</a></h1>
+    <nav class="nav" id="lists" aria-label="Lists"></nav>
   </div>
-</header>
 
-<main class="wrap">
-  <div id="results"><div class="state">Loading…</div></div>
-</main>
+  <div class="main">
+    <header>
+      <input id="q" type="search" placeholder="Search names, descriptions, topics" autocomplete="off" spellcheck="false" aria-label="Search starred repositories">
+      <div class="controls">
+        <select id="sort" aria-label="Sort by">
+          <option value="starred">Recently starred</option>
+          <option value="stars">Most stars</option>
+          <option value="pushed">Recently updated</option>
+          <option value="name">Name</option>
+        </select>
+        <select id="lang" aria-label="Filter by language"><option value="">Any language</option></select>
+        <label class="toggle"><input type="checkbox" id="hideArchived"> Hide archived</label>
+        <span class="count" id="count"></span>
+      </div>
+    </header>
 
-<footer class="wrap">
-  <span id="stamp"></span> · <kbd>/</kbd> to search, <kbd>esc</kbd> to clear
-</footer>
+    <main>
+      <section class="featured" id="featured" aria-label="Featured" hidden>
+        <div class="pick"><a class="card" id="daily" target="_blank" rel="noopener"></a></div>
+        <div class="pick">
+          <a class="card" id="random" target="_blank" rel="noopener"></a>
+          <button class="shuffle" id="shuffle" type="button">Feelin Lucky?</button>
+        </div>
+      </section>
+      <div id="results"><div class="state">Loading…</div></div>
+    </main>
+
+    <footer>
+      <span id="stamp"></span> · <kbd>/</kbd> to search, <kbd>esc</kbd> to clear
+    </footer>
+  </div>
+</div>
 
 <script>
 const $ = (s) => document.querySelector(s);
@@ -180,10 +253,13 @@ const els = {
   q: $("#q"), sort: $("#sort"), lang: $("#lang"), archived: $("#hideArchived"),
   lists: $("#lists"), results: $("#results"), count: $("#count"),
   who: $("#who"), stamp: $("#stamp"),
+  featured: $("#featured"), daily: $("#daily"), random: $("#random"), shuffle: $("#shuffle"),
 };
 
 let DATA = null;
-let activeList = null;
+let daily = null;       // repo, derived once from DATA and today's UTC date
+let activeList = null;  // list name
+let randomPick = null;  // repo
 
 const nf = new Intl.NumberFormat();
 const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
@@ -234,14 +310,24 @@ function filtered() {
 
 const STAR = '<svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .8l2.2 4.6 5 .7-3.6 3.5.9 5L8 12.3 3.5 14.6l.9-5L.8 6.1l5-.7z"/></svg>';
 
-function rowHtml(r) {
+function nameHtml(r) {
   const [owner, name] = r.name.split("/");
+  return `<span class="repo"><span class="owner">${esc(owner)}/</span>${esc(name)}</span>`;
+}
+
+function starsHtml(r) {
+  return `<span class="stars">${STAR} ${compact.format(r.stars)}</span>`;
+}
+
+function langHtml(r) {
+  const c = r.languageColor ? ` style="background:${esc(r.languageColor)}"` : "";
+  return `<span class="lang"><span class="dot"${c}></span>${esc(r.language)}</span>`;
+}
+
+function rowHtml(r) {
   const meta = [];
 
-  if (r.language) {
-    const c = r.languageColor ? ` style="background:${esc(r.languageColor)}"` : "";
-    meta.push(`<span class="lang"><span class="dot"${c}></span>${esc(r.language)}</span>`);
-  }
+  if (r.language) meta.push(langHtml(r));
   if (r.pushedAt) meta.push(`<span>updated ${ago(r.pushedAt)}</span>`);
   if (r.archived) meta.push(`<span class="badge">archived</span>`);
   if (r.lists.length) {
@@ -252,19 +338,72 @@ function rowHtml(r) {
   }
 
   return `<a class="row" href="${esc(r.url)}" target="_blank" rel="noopener">
-    <span class="head">
-      <span class="repo"><span class="owner">${esc(owner)}/</span>${esc(name)}</span>
-      <span class="stars">${STAR} ${compact.format(r.stars)}</span>
-    </span>
+    <span class="head">${nameHtml(r)}${starsHtml(r)}</span>
     ${r.description ? `<p class="desc">${esc(r.description)}</p>` : ""}
     ${meta.length ? `<span class="meta">${meta.join("")}</span>` : ""}
   </a>`;
+}
+
+/* Featured picks come from live repos, or from everything if all are archived. */
+function eligible(repos) {
+  const live = repos.filter((r) => !r.archived);
+  return live.length ? live : repos;
+}
+
+/* FNV-1a plus the murmur3 finalizer; plain FNV-1a favors some repos as the daily winner. */
+function hash(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/* Rendezvous hashing: a repo starred mid-day only changes the pick if it beats the winner. */
+function pickOfTheDay() {
+  const day = new Date().toISOString().slice(0, 10);
+  let best = null;
+  let bestHash = Infinity;
+  for (const r of eligible(DATA.repos)) {
+    const h = hash(day + r.id);
+    if (h < bestHash) [best, bestHash] = [r, h];
+  }
+  return best;
+}
+
+function paintCard(el, label, r) {
+  if (!r) {
+    el.removeAttribute("href");
+    el.innerHTML = `<span class="label">${label}</span><p class="desc">Nothing to pick from in this list.</p>`;
+    return;
+  }
+  const avatar = r.avatar + (r.avatar.includes("?") ? "&" : "?") + "s=64";
+  el.href = r.url;
+  el.innerHTML = `<span class="label">${label}</span>
+    <span class="head"><img class="avatar" src="${esc(avatar)}" alt="" width="20" height="20" loading="lazy">${nameHtml(r)}</span>
+    ${r.description ? `<p class="desc">${esc(r.description)}</p>` : ""}
+    <span class="meta">${r.language ? langHtml(r) : ""}${starsHtml(r)}</span>`;
+}
+
+function rollRandom() {
+  const pool = eligible(activeList ? DATA.repos.filter((r) => r.lists.includes(activeList)) : DATA.repos);
+  let from = pool;
+  // A shuffle should visibly change the card first, and avoid the daily pick second.
+  for (const avoid of [randomPick, daily]) {
+    const rest = from.filter((r) => r !== avoid);
+    if (rest.length) from = rest;
+  }
+  randomPick = from[Math.floor(Math.random() * from.length)] ?? null;
+  els.shuffle.disabled = pool.length < 2;
+  paintCard(els.random, "YST?", randomPick);
 }
 
 const PAGE = 200;
 let limit = PAGE;
 
 function render() {
+  els.featured.hidden = !daily || els.q.value.trim() !== "";
+
   const rows = filtered();
   els.count.textContent =
     `${nf.format(rows.length)}${rows.length === DATA.repos.length ? "" : ` of ${nf.format(DATA.repos.length)}`} repositories`;
@@ -295,19 +434,31 @@ function reset() {
 }
 
 function paintLists() {
-  if (!DATA.lists.length) return;
-  els.lists.innerHTML = DATA.lists
-    .map((l) => `<button class="chip" aria-pressed="false" data-list="${esc(l.name)}">${esc(l.name)}<span class="n">${l.count}</span></button>`)
-    .join("");
+  if (!DATA.lists.length) {
+    els.lists.hidden = true;
+    return;
+  }
+  els.lists.innerHTML =
+    `<a href="#">All stars<span class="n">${nf.format(DATA.repos.length)}</span></a>` +
+    DATA.lists.map((l) => {
+      const href = `#list=${encodeURIComponent(l.slug ?? l.name)}`;
+      const title = l.description ? ` title="${esc(l.description)}"` : "";
+      return `<a href="${esc(href)}" data-list="${esc(l.name)}"${title}>${esc(l.name)}<span class="n">${nf.format(l.count)}</span></a>`;
+    }).join("");
+}
 
-  els.lists.addEventListener("click", (e) => {
-    const btn = e.target.closest(".chip");
-    if (!btn) return;
-    const name = btn.dataset.list;
-    activeList = activeList === name ? null : name;
-    for (const c of els.lists.children) c.setAttribute("aria-pressed", String(c.dataset.list === activeList));
-    reset();
-  });
+/* The URL hash owns the selected list: #list=<slug or name>, empty for all stars. */
+function selectFromHash() {
+  if (location.href.endsWith("#")) history.replaceState(null, "", location.pathname + location.search);
+  const key = new URLSearchParams(location.hash.slice(1)).get("list");
+  const list = key && (DATA.lists.find((l) => l.slug === key) ?? DATA.lists.find((l) => l.name === key));
+  activeList = list ? list.name : null;
+  for (const a of els.lists.children) {
+    if ((a.dataset.list ?? null) === activeList) a.setAttribute("aria-current", "true");
+    else a.removeAttribute("aria-current");
+  }
+  rollRandom();
+  reset();
 }
 
 function paintLanguages() {
@@ -325,21 +476,27 @@ async function boot() {
     if (!res.ok) throw new Error(res.status);
     DATA = await res.json();
   } catch (err) {
+    els.lists.hidden = true;
     els.results.innerHTML =
       `<div class="state"><b>Couldn't load data.json</b>Run the workflow once to generate it.</div>`;
     return;
   }
 
   index(DATA.repos);
-  els.who.textContent = `${DATA.user}'s stars`;
   els.who.href = `https://github.com/${DATA.user}?tab=stars`;
-  document.title = `${DATA.user}'s stars`;
   els.stamp.textContent = `Updated ${new Date(DATA.generatedAt).toLocaleDateString(undefined, { dateStyle: "medium" })}`;
 
+  daily = pickOfTheDay();
+  paintCard(els.daily, "Daily YST?", daily);
   paintLists();
   paintLanguages();
-  render();
+  selectFromHash();
 
+  window.addEventListener("hashchange", () => {
+    selectFromHash();
+    window.scrollTo(0, 0);
+  });
+  els.shuffle.addEventListener("click", rollRandom);
   for (const el of [els.q, els.sort, els.lang, els.archived]) {
     el.addEventListener("input", reset);
   }
