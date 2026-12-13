@@ -7,25 +7,30 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;450;600&display=swap" rel="stylesheet">
+<script>
+/* Apply a saved theme before first paint, so the page does not flash. */
+try {
+  const saved = localStorage.getItem("theme");
+  if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+} catch {}
+</script>
 <style>
 :root {
-  --bg: #101216;
-  --surface: #171a20;
-  --line: #262b34;
-  --line-soft: #1e222a;
-  --text: #e3e7ee;
-  --muted: #858e9d;
-  --gold: #e0a83c;
-  --focus: #5b8def;
+  color-scheme: light dark;
+  --bg: light-dark(#fbfbfc, #101216);
+  --surface: light-dark(#fff, #171a20);
+  --line: light-dark(#dfe2e8, #262b34);
+  --line-soft: light-dark(#ecedf1, #1e222a);
+  --text: light-dark(#1a1d23, #e3e7ee);
+  --muted: light-dark(#6a7280, #858e9d);
+  --gold: light-dark(#b8801a, #e0a83c);
+  --focus: light-dark(#2f5fd0, #5b8def);
   --sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #fbfbfc; --surface: #fff; --line: #dfe2e8; --line-soft: #ecedf1;
-    --text: #1a1d23; --muted: #6a7280; --gold: #b8801a; --focus: #2f5fd0;
-  }
-}
+/* No data-theme means follow the system. The switch sets one to override it. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
@@ -123,6 +128,14 @@ select:focus-visible { outline: 2px solid var(--focus); }
   font-size: 13px; color: var(--muted); cursor: pointer; user-select: none;
 }
 .toggle input { accent-color: var(--focus); margin: 0; }
+.theme {
+  display: inline-flex; padding: 6px; cursor: pointer;
+  background: var(--surface); color: var(--muted);
+  border: 1px solid var(--line); border-radius: 6px;
+}
+.theme:hover { color: var(--text); border-color: var(--muted); }
+.theme:focus-visible { outline: 2px solid var(--focus); }
+.theme svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---- featured ---- */
 .featured {
@@ -227,6 +240,7 @@ kbd {
         <select id="lang" aria-label="Filter by language"><option value="">Any language</option></select>
         <label class="toggle"><input type="checkbox" id="hideArchived"> Hide archived</label>
         <span class="count" id="count"></span>
+        <button class="theme" id="theme" type="button"></button>
       </div>
     </header>
 
@@ -253,6 +267,7 @@ const els = {
   q: $("#q"), sort: $("#sort"), lang: $("#lang"), archived: $("#hideArchived"),
   lists: $("#lists"), results: $("#results"), count: $("#count"),
   who: $("#who"), stamp: $("#stamp"),
+  theme: $("#theme"),
   featured: $("#featured"), daily: $("#daily"), random: $("#random"), shuffle: $("#shuffle"),
 };
 
@@ -501,6 +516,39 @@ async function boot() {
     el.addEventListener("input", reset);
   }
 }
+
+/* The theme is the override in data-theme if there is one, else the system setting. */
+const SUN = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>';
+const MOON = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1z"/></svg>';
+const root = document.documentElement;
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+const systemTheme = () => (systemDark.matches ? "dark" : "light");
+
+function setOverride(theme) {
+  if (theme) root.dataset.theme = theme;
+  else delete root.dataset.theme;
+  try {
+    if (theme) localStorage.setItem("theme", theme);
+    else localStorage.removeItem("theme");
+  } catch {}
+}
+
+function paintTheme() {
+  // An override that agrees with the system is dropped, so the page follows the system again.
+  if (root.dataset.theme === systemTheme()) setOverride(null);
+  const dark = (root.dataset.theme ?? systemTheme()) === "dark";
+  const label = `Switch to ${dark ? "light" : "dark"} theme`;
+  els.theme.innerHTML = dark ? SUN : MOON;
+  els.theme.setAttribute("aria-label", label);
+  els.theme.title = label;
+}
+
+els.theme.addEventListener("click", () => {
+  setOverride((root.dataset.theme ?? systemTheme()) === "dark" ? "light" : "dark");
+  paintTheme();
+});
+systemDark.addEventListener("change", paintTheme);
+paintTheme();
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "/" && document.activeElement !== els.q) {
