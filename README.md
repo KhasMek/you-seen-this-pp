@@ -13,7 +13,7 @@ browser at runtime, so there are no API rate limits for visitors.
 it authenticates as a bot, so `viewer` would return the bot's stars, not yours.
 You need a personal access token:
 
-- Go to Settings → Developer settings → Personal access tokens → Tokens (classic)
+- Go to Settings → Credentials → Personal access tokens → Tokens (classic)
 - Generate a new token with only the **`read:user`** scope
 - Copy it
 
